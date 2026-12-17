@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { GoogleSpreadsheet } from 'google-spreadsheet';
 import { JWT } from 'google-auth-library';
 
+// 스프레드시트 ID
 const SPREADSHEET_ID = '1r29QdJkBtePyggzX-o1EPOtaJWZ39nX13d4V5L8X02o';
 
 export async function POST(request: Request) {
@@ -50,7 +51,9 @@ export async function POST(request: Request) {
       '음주여부': body.drinking,
       '종교여부': body.religion,
       '부모님동거여부': body.liveWithParents,
-      '상담가능시간대': body.consultTime,
+      '상담희망_1지망': body.date1 && body.time1 ? `${body.date1} ${body.time1}` : '',
+      '상담희망_2지망': body.date2 && body.time2 ? `${body.date2} ${body.time2}` : '',
+      '상담희망_3지망': body.date3 && body.time3 ? `${body.date3} ${body.time3}` : '',
     };
 
     await sheet.addRow(rowData);

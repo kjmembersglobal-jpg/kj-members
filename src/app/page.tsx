@@ -2,6 +2,18 @@
 
 import { useState } from "react";
 
+// 상담 가능 시간 (10:00 ~ 21:00, 30분 단위)
+const TIME_OPTIONS: string[] = [];
+for (let h = 10; h <= 21; h++) {
+  TIME_OPTIONS.push(`${String(h).padStart(2, "0")}:00`);
+  if (h < 21) TIME_OPTIONS.push(`${String(h).padStart(2, "0")}:30`);
+}
+
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 export default function Home() {
   const [step, setStep] = useState<"agreement" | "form">("agreement");
   const [agreed, setAgreed] = useState(false);
@@ -15,7 +27,17 @@ export default function Home() {
 
     const form = e.currentTarget;
     const formData = new FormData(form);
-    const data = Object.fromEntries(formData.entries());
+    const data = Object.fromEntries(formData.entries()) as Record<string, string>;
+
+    // 같은 날짜·시간 중복 선택 확인
+    const picks = [1, 2, 3]
+      .map((n) => (data[`date${n}`] && data[`time${n}`] ? `${data[`date${n}`]} ${data[`time${n}`]}` : ""))
+      .filter(Boolean);
+    if (new Set(picks).size !== picks.length) {
+      alert("같은 날짜와 시간을 중복해서 선택할 수 없습니다.");
+      setIsSubmitting(false);
+      return;
+    }
 
     try {
       const response = await fetch("/api/submit", {
@@ -374,10 +396,22 @@ export default function Home() {
             </div>
             
             <div className="sm:col-span-2">
-              <label htmlFor="consultTime" className="block text-sm font-medium text-gray-700">19. 상담 가능한 시간대</label>
-              <div className="mt-1">
-                <input type="text" name="consultTime" id="consultTime" required placeholder="예: 평일 오후 6시 이후, 주말 언제나" className="py-2 px-3 block w-full shadow-sm sm:text-sm border-gray-300 border rounded-md focus:ring-blue-500 focus:border-blue-500" />
+              <p className="block text-sm font-medium text-gray-700">19. 상담 희망 일정 (1지망 필수, 2·3지망 선택)</p>
+              <div className="mt-2 space-y-3">
+                {[1, 2, 3].map((n) => (
+                  <div key={n} className="flex flex-col sm:flex-row sm:items-center gap-2">
+                    <span className="text-sm font-bold text-gray-800 w-16">{n}지망{n === 1 && <span className="text-red-500"> *</span>}</span>
+                    <input type="date" name={`date${n}`} min={todayStr()} required={n === 1} aria-label={`${n}지망 날짜`} className="py-2 px-3 flex-1 shadow-sm sm:text-sm border-gray-300 border rounded-md focus:ring-blue-500 focus:border-blue-500" />
+                    <select name={`time${n}`} required={n === 1} aria-label={`${n}지망 시간`} className="py-2 px-3 flex-1 shadow-sm sm:text-sm border-gray-300 border rounded-md focus:ring-blue-500 focus:border-blue-500">
+                      <option value="">시간 선택</option>
+                      {TIME_OPTIONS.map((t) => (
+                        <option key={t} value={t}>{t}</option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
               </div>
+              <p className="mt-2 text-xs text-gray-500">※ 희망 일정을 바탕으로 상담 일시를 다시 안내해 드립니다.</p>
             </div>
 
           </div>
